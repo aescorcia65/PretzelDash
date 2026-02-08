@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pretzel Dash — Orders & Production</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1c1914;
+      --surface: #2a2520;
+      --surface2: #36302a;
+      --text: #f5f0e8;
+      --muted: #9c9589;
+      --accent: #c9a227;
+      --accent-dim: #a68520;
+      --success: #7a9b76;
+      --pending: #d4a574;
+      --radius: 12px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--surface2);
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .header-controls label {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .header-controls select {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--surface2);
+      border-radius: 8px;
+      padding: 0.4rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .refresh {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .refresh:hover {
+      background: var(--accent-dim);
+    }
+    .refresh:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .summary-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      border: 1px solid var(--surface2);
+    }
+    .summary-card h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 0.5rem 0;
+    }
+    .summary-card .value {
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+    .summary-card.gone-out .value { color: var(--success); }
+    .summary-card.pending .value { color: var(--pending); }
+    .summary-card.produce .value { color: var(--accent); }
+    .items-section {
+      margin-bottom: 2rem;
+    }
+    .items-section h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0 0 1rem 0;
+      color: var(--muted);
+    }
+    .item-table-wrap {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--surface2);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+    }
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tr:nth-child(even) {
+      background: rgba(0,0,0,0.15);
+    }
+    .orders-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 700px) {
+      .orders-section { grid-template-columns: 1fr; }
+    }
+    .orders-panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--surface2);
+      overflow: hidden;
+    }
+    .orders-panel h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+      padding: 1rem 1.25rem;
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .orders-list {
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .order-row {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--surface2);
+      font-size: 0.9rem;
+    }
+    .order-row:last-child {
+      border-bottom: none;
+    }
+    .order-customer {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .order-meta {
+      margin-top: 0.25rem;
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .order-items {
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .error-banner {
+      background: #5c3a3a;
+      color: #f0c0c0;
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.5rem;
+    }
+    .loading {
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty {
+      padding: 1.5rem 1.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Pretzel Dash</h1>
+      <div class="header-controls">
+        <label for="active-days">Active orders: last</label>
+        <select id="active-days" aria-label="Active orders days">
+          <option value="1">1 day</option>
+          <option value="3">3 days</option>
+          <option value="7" selected>7 days</option>
+          <option value="14">14 days</option>
+          <option value="30">30 days</option>
+        </select>
+        <button class="refresh" id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <div id="error" class="error-banner" style="display: none;"></div>
+    <div id="loading" class="loading" style="display: none;">Loading…</div>
+    <div id="content" style="display: none;">
+      <section class="summary-grid">
+        <div class="summary-card">
+          <h3>Active orders</h3>
+          <div class="value" id="num-active">0</div>
+        </div>
+        <div class="summary-card">
+          <h3>Completed today</h3>
+          <div class="value" id="num-completed">0</div>
+        </div>
+        <div class="summary-card gone-out">
+          <h3>Items gone out (today)</h3>
+          <div class="value" id="total-gone-out">0</div>
+        </div>
+        <div class="summary-card pending">
+          <h3>Items pending</h3>
+          <div class="value" id="total-pending">0</div>
+        </div>
+        <div class="summary-card produce">
+          <h3>Total to produce</h3>
+          <div class="value" id="total-produce">0</div>
+        </div>
+      </section>
+
+      <section class="items-section">
+        <h2>By product — what to produce / gone out / pending</h2>
+        <div class="item-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th style="text-align: right;">To produce</th>
+                <th style="text-align: right;">Gone out</th>
+                <th style="text-align: right;">Pending</th>
+              </tr>
+            </thead>
+            <tbody id="items-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="orders-section">
+        <div class="orders-panel">
+          <h2 id="active-orders-title">Active orders (pending)</h2>
+          <div class="orders-list" id="active-orders"></div>
+        </div>
+        <div class="orders-panel">
+          <h2>Completed today</h2>
+          <div class="orders-list" id="completed-orders"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const refreshBtn = document.getElementById('refresh');
+    const activeDaysSelect = document.getElementById('active-days');
+    const errorEl = document.getElementById('error');
+    const loadingEl = document.getElementById('loading');
+    const contentEl = document.getElementById('content');
+
+    const STORAGE_KEY = 'pretzel-dash-activeOrdersDays';
+    function getActiveOrdersDays() {
+      const v = localStorage.getItem(STORAGE_KEY);
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) && n >= 1 && n <= 90 ? String(n) : '7';
+    }
+    function setActiveOrdersDays(days) {
+      localStorage.setItem(STORAGE_KEY, days);
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+      contentEl.style.display = 'none';
+    }
+    function hideError() {
+      errorEl.style.display = 'none';
+    }
+    function setLoading(on) {
+      loadingEl.style.display = on ? 'block' : 'none';
+      if (on) contentEl.style.display = 'none';
+      refreshBtn.disabled = on;
+    }
+
+    function sumQuantities(obj) {
+      return Object.values(obj).reduce((a, b) => a + b, 0);
+    }
+
+    function getOrderCustomerName(order) {
+      const f = order.fulfillments && order.fulfillments[0];
+      if (!f) return null;
+      const rec = f.pickupDetails?.recipient || f.shipmentDetails?.recipient || f.deliveryDetails?.recipient;
+      return rec?.displayName || null;
+    }
+
+    function formatOrderTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      const now = new Date();
+      const today = now.getDate() === d.getDate() && now.getMonth() === d.getMonth() && now.getFullYear() === d.getFullYear();
+      const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return today ? time : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + time;
+    }
+
+    function renderOrderRow(order, options = {}) {
+      const showClosedAt = options.showClosedAt === true;
+      const customerName = getOrderCustomerName(order) || order.referenceId || '—';
+      const items = (order.lineItems || [])
+        .map((li) => `${li.name || 'Item'} × ${Number(li.quantity) || 0}`)
+        .join(', ');
+      const timeStr = showClosedAt
+        ? (order.closedAt ? 'Completed ' + formatOrderTime(order.closedAt) : '')
+        : (order.createdAt ? formatOrderTime(order.createdAt) : '');
+      const meta = [order.id || '', timeStr].filter(Boolean).join(' · ');
+      return `
+        <div class="order-row">
+          <div class="order-customer">${escapeHtml(customerName)}</div>
+          <div class="order-meta">${escapeHtml(meta)}</div>
+          <div class="order-items">${escapeHtml(items || 'No line items')}</div>
+        </div>
+      `;
+    }
+
+    function renderItems(totalToProduce, goneOut, pending) {
+      const names = new Set([
+        ...Object.keys(totalToProduce),
+        ...Object.keys(goneOut),
+        ...Object.keys(pending),
+      ]);
+      if (names.size === 0) {
+        return '<tr><td colspan="4" class="empty">No line items in orders yet.</td></tr>';
+      }
+      return [...names].sort().map((name) => {
+        const produce = totalToProduce[name] || 0;
+        const out = goneOut[name] || 0;
+        const pend = pending[name] || 0;
+        return `
+          <tr>
+            <td>${escapeHtml(name)}</td>
+            <td style="text-align: right;">${produce}</td>
+            <td style="text-align: right;">${out}</td>
+            <td style="text-align: right;">${pend}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    async function load() {
+      hideError();
+      setLoading(true);
+      const days = getActiveOrdersDays();
+      if (activeDaysSelect.value !== days) activeDaysSelect.value = days;
+      try {
+        const res = await fetch('/api/dashboard?activeOrdersDays=' + encodeURIComponent(days));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+
+        const s = data.summary;
+        document.getElementById('active-orders-title').textContent = days === '1' ? 'Active orders (last day)' : 'Active orders (last ' + days + ' days)';
+        document.getElementById('num-active').textContent = s.totalOrdersActive;
+        document.getElementById('num-completed').textContent = s.totalOrdersCompletedToday;
+        document.getElementById('total-gone-out').textContent = sumQuantities(s.goneOut);
+        document.getElementById('total-pending').textContent = sumQuantities(s.pending);
+        document.getElementById('total-produce').textContent = sumQuantities(s.totalToProduce);
+
+        document.getElementById('items-body').innerHTML = renderItems(
+          s.totalToProduce,
+          s.goneOut,
+          s.pending
+        );
+
+        const activeList = document.getElementById('active-orders');
+        if (data.activeOrders.length === 0) {
+          activeList.innerHTML = '<div class="empty">No active orders.</div>';
+        } else {
+          activeList.innerHTML = data.activeOrders.map(renderOrderRow).join('');
+        }
+
+        const completedList = document.getElementById('completed-orders');
+        if (data.completedTodayOrders.length === 0) {
+          completedList.innerHTML = '<div class="empty">No orders completed today yet.</div>';
+        } else {
+          completedList.innerHTML = data.completedTodayOrders.map((o) => renderOrderRow(o, { showClosedAt: true })).join('');
+        }
+
+        contentEl.style.display = 'block';
+      } catch (e) {
+        showError(e.message || 'Failed to load dashboard.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    activeDaysSelect.addEventListener('change', () => {
+      const days = activeDaysSelect.value;
+      setActiveOrdersDays(days);
+      load();
+    });
+    refreshBtn.addEventListener('click', load);
+    const savedDays = getActiveOrdersDays();
+    if (activeDaysSelect.querySelector('option[value="' + savedDays + '"]')) {
+      activeDaysSelect.value = savedDays;
+    }
+    load();
+  </script>
+</body>
+</html>
